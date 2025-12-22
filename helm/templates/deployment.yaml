@@ -1,0 +1,162 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Chart.Name }}
+  labels:
+    app: {{ .Chart.Name }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Chart.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Chart.Name }}
+    spec:
+      volumes:
+      - name: migration-sql
+        emptyDir: {}
+
+      initContainers:
+      - name: copy-migration
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        command: ["/bin/sh", "-c"]
+        args:
+          - |
+            if [ -f /app/Migrations/init.sql ]; then
+              cp /app/Migrations/init.sql /shared/init.sql
+              echo "Migration file copied"
+            else
+              echo "No migration file found — skipping"
+            fi
+        volumeMounts:
+        - name: migration-sql
+          mountPath: /shared
+        resources:
+          limits:
+            cpu: 200m
+            memory: 256Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+
+      # Выполнение миграции
+      - name: apply-migration
+        image: postgres:alpine
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: PGHOST
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Chart.Name }}-secret
+              key: db-host
+        - name: PGPORT
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Chart.Name }}-secret
+              key: db-port
+        - name: PGDATABASE
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Chart.Name }}-secret
+              key: db-name
+        - name: PGUSER
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Chart.Name }}-secret
+              key: db-username
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Chart.Name }}-secret
+              key: db-password
+        volumeMounts:
+        - name: migration-sql
+          mountPath: /shared
+        command: ["/bin/sh", "-c"]
+        args:
+          - |
+            set -e
+            if [ ! -f /shared/init.sql ]; then
+              echo "No migration file — skipping"
+              exit 0
+            fi
+
+            echo "Trying to acquire advisory lock..."
+            LOCK=$(psql -tA -c "SELECT pg_try_advisory_lock(42);")
+
+            if [ "$LOCK" = "t" ]; then
+              echo "Lock acquired, running migration"
+              psql -f /shared/init.sql
+              echo "Migration completed"
+            else
+              echo "Another pod is running migration — skipping"
+            fi
+        resources:
+          limits:
+            cpu: 200m
+            memory: 256Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+
+      containers:
+      - name: api
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.service.targetPort }}
+          protocol: TCP
+
+        env:
+        - name: ASPNETCORE_ENV
+          value: {{ .Values.env.ASPNETCORE_ENV | quote }}
+
+        # Переменные БД
+        - name: PGHOST
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Chart.Name }}-secret
+              key: db-host
+        - name: PGPORT
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Chart.Name }}-secret
+              key: db-port
+        - name: PGDATABASE
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Chart.Name }}-secret
+              key: db-name
+        - name: PGUSER
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Chart.Name }}-secret
+              key: db-username
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Chart.Name }}-secret
+              key: db-password
+
+        - name: ConnectionStrings__PgConnection
+          value: "Host=$(PGHOST);Port=$(PGPORT);Database=$(PGDATABASE);Username=$(PGUSER);Password=$(PGPASSWORD)"
+
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+
+        livenessProbe:
+          tcpSocket:
+            port: {{ .Values.service.targetPort }}
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 3
+
+        readinessProbe:
+          tcpSocket:
+            port: {{ .Values.service.targetPort }}
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          failureThreshold: 3

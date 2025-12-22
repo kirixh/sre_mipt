@@ -1,0 +1,36 @@
+image:
+  repository: ghcr.io/ldest/mfti-course/api
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+database:
+  host: "student-10-vm-1"  # HAProxy на balancer VM
+  port: 5000
+  name: "app_db"
+  username: "postgres"
+  password: "postgres_password"
+
+ingress:
+  enabled: true
+  className: "nginx-ingress"
+  host: "student10-api.autobase.tech"
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+
+resources:
+  limits:
+    memory: "256Mi"
+    cpu: "250m"
+  requests:
+    memory: "128Mi"
+    cpu: "100m"
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 80
+
+env:
+  ASPNETCORE_ENV: "Development"
