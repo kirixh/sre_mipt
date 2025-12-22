@@ -1,0 +1,47 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: node_exporter
+    static_configs:
+      - targets:
+        - 192.168.1.64:9100  # balancer
+        - 192.168.1.65:9100  # bd1
+        - 192.168.1.66:9100  # bd2
+        - 192.168.1.67:9100  # etcd1
+        - 192.168.1.68:9100  # etcd2
+        - 192.168.1.69:9100  # etcd3
+  - job_name: postgres_exporter
+    static_configs:
+      - targets:
+        - 192.168.1.65:9187
+        - 192.168.1.66:9187
+  - job_name: patroni
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+        - 192.168.1.65:8008
+        - 192.168.1.66:8008
+  - job_name: etcd
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+        - 192.168.1.67:2379
+        - 192.168.1.68:2379
+        - 192.168.1.69:2379
+  - job_name: blackbox_http
+    metrics_path: /probe
+    params:
+      module: [http_ingress_swagger]
+    static_configs:
+      - targets:
+        - http://192.168.1.100/swagger/index.html
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+        replacement: 192.168.1.100
+      - target_label: __address__
+        replacement: 127.0.0.1:9115
