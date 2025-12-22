@@ -70,8 +70,8 @@ spec:
           protocol: TCP
 
         env:
-        - name: ASPNETCORE_ENV
-          value: {{ .Values.env.ASPNETCORE_ENV | quote }}
+        - name: ASPNETCORE_ENVIRONMENT
+          value: {{ .Values.env.ASPNETCORE_ENVIRONMENT | quote }}
 
         - name: PGHOST
           valueFrom:
@@ -99,22 +99,21 @@ spec:
               name: {{ .Chart.Name }}-secret
               key: db-password
 
-        - name: ConnectionStrings__PgConnection
-          value: "Host=$(PGHOST);Port=$(PGPORT);Database=$(PGDATABASE);Username=$(PGUSER);Password=$(PGPASSWORD)"
-
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
 
         livenessProbe:
-          tcpSocket:
+          httpGet:
+            path: /swagger/index.html
             port: {{ .Values.service.targetPort }}
-          initialDelaySeconds: 30
+          initialDelaySeconds: 60
           periodSeconds: 10
           failureThreshold: 3
 
         readinessProbe:
-          tcpSocket:
+          httpGet:
+            path: /swagger/index.html
             port: {{ .Values.service.targetPort }}
           initialDelaySeconds: 10
-          periodSeconds: 5
+          periodSeconds: 10
           failureThreshold: 3

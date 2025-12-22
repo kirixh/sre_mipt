@@ -15,7 +15,7 @@ spec:
         pathType: Prefix
         backend:
           service:
-            name: app
+            name: {{ .Chart.Name }}
             port:
               number: 80
 {{- end }}

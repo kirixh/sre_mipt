@@ -33,4 +33,4 @@ service:
   targetPort: 80
 
 env:
-  ASPNETCORE_ENV: "Development"
+  ASPNETCORE_ENVIRONMENT: "Development"
