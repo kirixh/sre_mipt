@@ -1,0 +1,15 @@
+---
+patroni_cluster_name: "student10-postgres-cluster"
+patroni_superuser_username: "postgres"
+patroni_superuser_password: "postgres_super"
+patroni_replication_username: "replicator"
+patroni_replication_password: "replica_password"
+synchronous_mode: false
+
+patroni_restapi_username: "patroni"
+patroni_restapi_password: "patroni"
+
+with_haproxy_load_balancing: true
+tls_cert_generate: false
+
+pgbouncer_install: false

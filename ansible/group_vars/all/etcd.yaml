@@ -1,0 +1,4 @@
+---
+dcs_type: "etcd"
+dcs_exists: false
+etcd_tls_enable: false

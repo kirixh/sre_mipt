@@ -1,0 +1,5 @@
+---
+pg_probackup_install: false
+wal_g_install: false
+pgbackrest_install: false
+netdata_install: false
