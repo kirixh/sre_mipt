@@ -6,7 +6,7 @@ image:
 replicaCount: 1
 
 database:
-  host: "192.168.1.10"     # HAProxy на тачке балансера
+  host: "77.105.182.79"     # HAProxy на тачке балансера
   port: 5000
   name: "app_db"
   username: "postgres"
