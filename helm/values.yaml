@@ -6,11 +6,11 @@ image:
 replicaCount: 1
 
 database:
-  host: "student-10-vm-1"  # HAProxy на balancer VM
+  host: "192.168.1.10"     # HAProxy на тачке балансера
   port: 5000
   name: "app_db"
   username: "postgres"
-  password: "postgres_password"
+  password: "postgres"
 
 ingress:
   enabled: true

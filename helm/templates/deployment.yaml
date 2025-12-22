@@ -29,7 +29,7 @@ spec:
               cp /app/Migrations/init.sql /shared/init.sql
               echo "Migration file copied"
             else
-              echo "No migration file found — skipping"
+              echo "No migration file found, skipping"
             fi
         volumeMounts:
         - name: migration-sql
@@ -42,7 +42,6 @@ spec:
             cpu: 100m
             memory: 128Mi
 
-      # Выполнение миграции
       - name: apply-migration
         image: postgres:alpine
         imagePullPolicy: IfNotPresent
@@ -79,21 +78,41 @@ spec:
         args:
           - |
             set -e
+            DB_NAME="${PGDATABASE}"
+
             if [ ! -f /shared/init.sql ]; then
-              echo "No migration file — skipping"
+              echo "No migration file found, skipping"
               exit 0
             fi
 
-            echo "Trying to acquire advisory lock..."
-            LOCK=$(psql -tA -c "SELECT pg_try_advisory_lock(42);")
-
-            if [ "$LOCK" = "t" ]; then
-              echo "Lock acquired, running migration"
-              psql -f /shared/init.sql
-              echo "Migration completed"
-            else
-              echo "Another pod is running migration — skipping"
+            if [ -z "${DB_NAME}" ]; then
+              echo "PGDATABASE is not set, aborting"
+              exit 1
             fi
+
+            echo "Ensuring database ${DB_NAME} exists..."
+            if ! PGPASSWORD="${PGPASSWORD}" PGDATABASE=postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" | grep -qx 1; then
+              echo "Creating database ${DB_NAME}"
+              PGPASSWORD="${PGPASSWORD}" PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${DB_NAME}\";"
+            else
+              echo "Database ${DB_NAME} already exists"
+            fi
+
+            echo "Running migrations with advisory lock..."
+            PGPASSWORD="${PGPASSWORD}" psql -v ON_ERROR_STOP=1 <<'SQL'
+            SELECT pg_advisory_lock(42);
+            \set applied 0
+            SELECT 1 AS applied FROM information_schema.tables WHERE table_schema='public' AND table_name='cities' LIMIT 1;\gset
+            \if :applied
+              \echo 'Migration already applied, skipping'
+              SELECT pg_advisory_unlock(42);
+              \q
+            \endif
+            \echo 'Lock acquired, running migration'
+            \i /shared/init.sql
+            SELECT pg_advisory_unlock(42);
+            SQL
+            echo "Migration completed"
         resources:
           limits:
             cpu: 200m
@@ -114,7 +133,6 @@ spec:
         - name: ASPNETCORE_ENV
           value: {{ .Values.env.ASPNETCORE_ENV | quote }}
 
-        # Переменные БД
         - name: PGHOST
           valueFrom:
             secretKeyRef:
