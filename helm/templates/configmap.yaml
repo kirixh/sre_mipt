@@ -1,5 +1,6 @@
 {{- $migration := .Files.Get "files/migrations/init.sql" | default "" -}}
-{{- if $migration }}
+{{- $runner := .Files.Get "files/migrations/ci-migration.sh" | default "" -}}
+{{- if or $migration $runner }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,6 +8,12 @@ metadata:
   labels:
     app: {{ .Chart.Name }}
 data:
+{{- if $migration }}
   init.sql: |
 {{ $migration | indent 4 }}
+{{- end }}
+{{- if $runner }}
+  ci-migration.sh: |
+{{ $runner | indent 4 }}
+{{- end }}
 {{- end }}
