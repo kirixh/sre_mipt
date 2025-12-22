@@ -1,0 +1,16 @@
+---
+
+firewall_enable: false
+firewall_allow_tcp_ports:
+  - "{{ postgresql_port }}"
+  - "{{ patroni_restapi_port }}"
+  - "2379"  # etcd client
+  - "2380"  # etcd peer
+  - "5000"  # HAProxy master
+  - "5001"  # HAProxy replicas
+  - "7000"  # HAProxy stats
+
+sysctl_conf: {}
+pgbackrest_install: false
+wal_g_install: false
+cloud_provider: ""

@@ -1,0 +1,36 @@
+---
+
+patroni_cluster_name: "student10-postgres-cluster"
+
+patroni_superuser_username: "postgres"
+patroni_superuser_password: "postgres_super"
+
+patroni_replication_username: "replicator"
+patroni_replication_password: "replica_password"
+
+synchronous_mode: false
+synchronous_mode_strict: false
+synchronous_node_count: 1
+
+tls_cert_generate: false
+
+postgresql_version: 16  
+postgresql_data_dir: "/var/lib/postgresql/{{ postgresql_version }}/main"
+postgresql_port: 5432
+
+pgbouncer_install: false
+
+patroni_install_version: "latest"
+patroni_restapi_port: 8008
+patroni_ttl: 30
+patroni_loop_wait: 10
+patroni_retry_timeout: 10
+patroni_maximum_lag_on_replica: 1048576  # 1MB
+patroni_validate_config: false
+
+disable_os_checks: true
+patroni_installation_method: "deb"
+postgresql_packages:
+  - "postgresql-{{ postgresql_version }}"
+  - "postgresql-client-{{ postgresql_version }}"
+postgresql_service_restart_on_failure: true
