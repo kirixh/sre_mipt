@@ -26,7 +26,8 @@ echo "running migrations with advisory lock"
 PGPASSWORD="${PGPASSWORD:-}" psql -v ON_ERROR_STOP=1 <<'SQL'
 SELECT pg_advisory_lock(42);
 \set applied 0
-SELECT 1 AS applied FROM information_schema.tables WHERE table_schema='public' AND table_name='cities' LIMIT 1;\gset
+SELECT count(*) > 0 AS applied FROM information_schema.tables WHERE table_schema='public' AND table_name='cities';
+\gset
 \if :applied
   \echo 'migration already applied, skipping'
   SELECT pg_advisory_unlock(42);
