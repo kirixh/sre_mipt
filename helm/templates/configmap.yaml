@@ -1,0 +1,12 @@
+{{- $migration := .Files.Get "files/migrations/init.sql" | default "" -}}
+{{- if $migration }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Chart.Name }}-migration
+  labels:
+    app: {{ .Chart.Name }}
+data:
+  init.sql: |
+{{ $migration | indent 4 }}
+{{- end }}

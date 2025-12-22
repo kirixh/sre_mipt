@@ -16,32 +16,11 @@ spec:
     spec:
       volumes:
       - name: migration-sql
-        emptyDir: {}
+        configMap:
+          name: {{ .Chart.Name }}-migration
+          optional: true
 
       initContainers:
-      - name: copy-migration
-        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-        imagePullPolicy: {{ .Values.image.pullPolicy }}
-        command: ["/bin/sh", "-c"]
-        args:
-          - |
-            if [ -f /app/Migrations/init.sql ]; then
-              cp /app/Migrations/init.sql /shared/init.sql
-              echo "Migration file copied"
-            else
-              echo "No migration file found, skipping"
-            fi
-        volumeMounts:
-        - name: migration-sql
-          mountPath: /shared
-        resources:
-          limits:
-            cpu: 200m
-            memory: 256Mi
-          requests:
-            cpu: 100m
-            memory: 128Mi
-
       - name: apply-migration
         image: postgres:alpine
         imagePullPolicy: IfNotPresent
@@ -73,14 +52,14 @@ spec:
               key: db-password
         volumeMounts:
         - name: migration-sql
-          mountPath: /shared
+          mountPath: /migrations
         command: ["/bin/sh", "-c"]
         args:
           - |
             set -e
             DB_NAME="${PGDATABASE}"
 
-            if [ ! -f /shared/init.sql ]; then
+            if [ ! -f /migrations/init.sql ]; then
               echo "No migration file found, skipping"
               exit 0
             fi
@@ -109,7 +88,7 @@ spec:
               \q
             \endif
             \echo 'Lock acquired, running migration'
-            \i /shared/init.sql
+            \i /migrations/init.sql
             SELECT pg_advisory_unlock(42);
             SQL
             echo "Migration completed"
