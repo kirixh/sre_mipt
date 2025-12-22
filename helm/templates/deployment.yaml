@@ -98,6 +98,8 @@ spec:
             secretKeyRef:
               name: {{ .Chart.Name }}-secret
               key: db-password
+        - name: ConnectionStrings__PgConnection
+          value: "Host=$(PGHOST);Port=$(PGPORT);Database=$(PGDATABASE);Username=$(PGUSER);Password=$(PGPASSWORD)"
 
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
