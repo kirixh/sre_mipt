@@ -1,0 +1,8 @@
+modules:
+  http_ingress_swagger:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      headers:
+        Host: student10-api.autobase.tech
