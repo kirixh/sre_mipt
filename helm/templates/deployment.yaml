@@ -55,11 +55,11 @@ spec:
         command: ["/bin/sh", "/migrations/ci-migration.sh"]
         resources:
           limits:
-            cpu: 200m
-            memory: 256Mi
+            cpu: 1000m
+            memory: 1024Mi
           requests:
-            cpu: 100m
-            memory: 128Mi
+            cpu: 1000m
+            memory: 1024Mi
 
       containers:
       - name: api
